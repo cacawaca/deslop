@@ -1,0 +1,38 @@
+{
+  "name": "deslop",
+  "version": "0.1.0",
+  "description": "Finds AI cliches and office language in English and Russian prose, says why each one is weak and what to write instead. A style linter, not an AI detector.",
+  "type": "module",
+  "bin": {
+    "deslop": "bin/deslop.js"
+  },
+  "exports": "./src/index.js",
+  "files": [
+    "bin",
+    "src",
+    "README.ru.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "prose",
+    "linter",
+    "writing",
+    "style",
+    "cliches",
+    "ai-writing",
+    "russian",
+    "markdown",
+    "docs",
+    "cli"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cacawaca/deslop.git"
+  }
+}

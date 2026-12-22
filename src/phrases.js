@@ -1,0 +1,161 @@
+import { compile } from './pattern.js';
+
+// [phrase, what to do instead, options]. Options: start - only at the start of a sentence; unless - not when this matches nearby.
+const EN = {
+  chatbot: [
+    ['as an ai( language)? model', 'delete it'],
+    ['as of my last (knowledge )?(update|cutoff)', 'delete it and check the fact'],
+    ['i hope this helps', 'delete it'],
+    ['(certainly|absolutely|sure|of course)! (here|below|let|i)( is| are|\'s|\'ll)?', 'delete the reply, keep the text', { start: true }],
+    ['(great|excellent) question', 'delete it', { start: true }],
+    ['here(\'s| is) (a|the|your) (revised|polished|improved|rewritten|refined) version', 'delete it'],
+    ['let me know if you(\'d like| would like| want| need)( me| any)? (to|further|more|changes|adjustments|help)*', 'delete it, unless this is a letter', { start: true }],
+  ],
+  opener: [
+    ['in today\'s~ (world|age|era|landscape|society|environment|economy|market|marketplace)', 'start with the first fact the reader needs'],
+    ['in (an|the) (era|age) (of|where)', 'say what has changed, and since when', { start: true }],
+    ['in the (ever-|constantly |rapidly )(evolving|changing|growing|expanding)~ (world|landscape|field|realm)( of)?', 'name the change that matters here'],
+    ['(let\'s|let us) (dive|delve)( right| deeper| deep)?( in| into)?', 'just begin'],
+    ['(without further ado|look no further|buckle up)', 'delete it'],
+    ['have you ever (wondered|found yourself|thought about)', 'give the answer or the problem directly', { start: true }],
+    ['(imagine|picture) a world (where|in which)', 'show one real case', { start: true }],
+    ['whether you(\'re| are) an? [^.!?\\n]{3,60} or an? ', 'name the one reader this is for', { start: true }],
+  ],
+  filler: [
+    ['it(\'s| is)( also)? (important|worth|crucial|essential|vital)( to)? (note|noting|mention|mentioning|remember|understand|emphasize|recognize|acknowledge)( that)?', 'delete it and state the fact'],
+    ['it should( also)? be (noted|mentioned|emphasized) that', 'delete it and state the fact'],
+    ['(needless to say|it goes without saying( that)?|at the end of the day)', 'delete it'],
+    ['when it comes to', 'use "for" or "in", or start with the subject'],
+    ['due to the fact that', 'because'],
+    ['in the event that', 'if'],
+    ['has the ability to', 'can'],
+  ],
+  significance: [
+    ['(is|are|was|stands? as|serves? as|remains?)~ testament to', 'say what it shows, with a fact'],
+    ['(play|plays|played|playing) an? (crucial|vital|key|pivotal|significant|important|critical|essential|central) role', 'say what it does'],
+    ['(mark|marks|marked|marking|represents?|represented) a (significant|major|pivotal|important|new|crucial) (milestone|shift|moment|step|turning point|chapter|era)', 'say what is different now'],
+    ['(pave|paves|paved|paving) the way for', 'name what it made possible'],
+    ['(leave|leaves|left|leaving) (a|an) (lasting|indelible|enduring) (impact|mark|impression|legacy)', 'name the effect'],
+    ['(revolutioni[sz]|transform|chang|redefin|reshap)(e|es|ed|ing) the way (we|you|people|businesses|teams|developers|companies)', 'say what people now do differently'],
+    [', (highlighting|underscoring|emphasizing|showcasing|solidifying|cementing|reinforcing|symbolizing|reflecting) (the|its|his|her|their|how|a)', 'end the sentence before this, or give the evidence'],
+    ['underscores? the (importance|need|significance|value)( of)?', 'say why it matters'],
+    ['(the possibilities are endless|the future (is|looks) bright|only time will tell)', 'delete it'],
+  ],
+  hype: [
+    ['(unlock|unleash|harness)(es|ed|ing)?~ (power|potential|possibilities|secrets)( of)?', 'say what the reader can do'],
+    ['(delve|delves|delved|delving) (in|into|deeper)', 'look at, study, read'],
+    ['(rich|vibrant|intricate|complex) tapestry', 'name the parts'],
+    ['(game-changer|game changer|game-changing)', 'say what it changes, in numbers if you can'],
+    ['(take|takes|taking)~ to the next level', 'name the improvement'],
+    ['(embark|embarks|embarking|embarked) on (a|an|your|the)~ journey', 'start'],
+    ['navigat(e|es|ing) the (complexities|intricacies|challenges|complex world|landscape)( of)?', 'say which problem gets solved'],
+    ['(a )?treasure trove of', 'many, or give the number'],
+    ['nestled (in|within|between|among)', 'is in, stands between'],
+    ['a (plethora|myriad) of', 'many, or give the number'],
+    ['(seamless|seamlessly) (integrat|blend|combin|connect|transition)*', 'say how it connects, or what the user no longer has to do'],
+    ['(ever-evolving|fast-paced|rapidly evolving)', 'delete it, or say what changed'],
+    ['elevat(e|es|ing) your', 'improve, and say what'],
+  ],
+  office: [
+    ['utili[sz](e|es|ed|ing)', 'use'],
+    ['prior to', 'before'],
+    ['with regards? to', 'about'],
+    ['in (close )?proximity to', 'near'],
+    ['on a (daily|weekly|monthly|regular) basis', 'every day, every week, regularly'],
+    ['for the purpose of', 'to, for'],
+  ],
+  summary: [
+    ['(in conclusion|in summary|to summarize|to sum up|to conclude|in closing)', 'cut it if it repeats the text; otherwise begin with the new thought', { start: true }],
+  ],
+};
+
+const RU = {
+  chatbot: [
+    ['как (языковая модель|искусственный интеллект|ии-модель|ии)(, я| я)', 'удалите'],
+    ['надеюсь, (это|эта (информация|статья)|этот (ответ|материал)|мой ответ)~ (поможет|помогло|помог|помогла|полезн*|пригодится)', 'удалите'],
+    ['(конечно|разумеется|безусловно|с удовольствием)! (вот|ниже|давайте|я)', 'удалите реплику, оставьте сам текст', { start: true }],
+    ['(отличный|хороший|прекрасный|интересный) вопрос!', 'удалите', { start: true }],
+    ['вот (улучшенн*|исправленн*|переработанн*|отредактированн*|доработанн*) (вариант|версия|текст)*', 'удалите'],
+    ['если (хотите|нужно|хочешь), (я )?(могу|помогу|подготовлю|сделаю)', 'удалите, если это не письмо', { start: true }],
+  ],
+  opener: [
+    ['в (современном|сегодняшнем|быстро меняющемся|стремительно меняющемся|постоянно меняющемся|динамичном)~ (мире|обществе|темпе жизни)', 'начните с первого факта, который нужен читателю'],
+    ['в эпоху (цифр*|информаци*|глобализаци*|стремительн*|искусственн*|высоких|технолог*|интернет*)( технологий| трансформации)?', 'скажите, что именно изменилось и когда'],
+    ['в условиях (современн*|стремительн*|постоянно меняющ*|быстро меняющ*|цифров*|глобальн*|жестк*|высок* конкуренц*)~ (мир*|рынк*|конкуренц*|экономик*|реальност*|действительност*|общества)', 'назовите само условие: что мешает или торопит'],
+    ['на сегодняшний день', 'сейчас, сегодня'],
+    ['(ни для кого )?не секрет, что', 'удалите и сразу скажите мысль'],
+    ['давайте~ (погрузимся|окунемся|нырнем)', 'просто начните'],
+    ['представьте( себе)? мир, (где|в котором)', 'покажите один настоящий случай', { start: true }],
+    ['(вы когда-нибудь задумывались|задумывались ли вы( когда-нибудь)?|а вы знали, что)', 'сразу дайте ответ или назовите проблему', { start: true }],
+    ['(независимо от того, |будь вы |если вы )(являетесь ли вы|начинающ* или опытн*|новичок или)', 'назовите одного читателя, для которого написан текст'],
+  ],
+  filler: [
+    ['(важно|стоит|следует|необходимо|нужно|нельзя не|хотелось бы|хочется|надо)( также| особо| ещё| сразу)? (отметить|подчеркнуть|упомянуть|заметить|сказать)( тот факт)?, что', 'удалите и сразу скажите факт'],
+    ['(стоит|следует|необходимо|нельзя не)( также| особо)? отметить', 'удалите и сразу скажите факт'],
+    ['(важно|необходимо|следует) (понимать|помнить|учитывать|осознавать), что', 'удалите и сразу скажите факт'],
+    ['тот факт, что', 'обычно хватает «то, что» или «что»'],
+    ['когда (дело доходит до|речь заходит о)', 'это калька с when it comes to; начните с самого предмета'],
+  ],
+  significance: [
+    ['игра(ет|ют|ть|л|ла|ло|ли|ющ*)~ (важную|ключевую|значительную|значимую|решающую|огромную|существенную|немаловажную|особую|центральную|неоценимую) роль', 'скажите, что именно он делает'],
+    ['(является|являются|стал*|становится|становятся)~ (неотъемлемой|важнейшей|ключевой|важной|интегральной) (частью|составляющей)', 'скажите, где и зачем это встречается'],
+    ['(трудно|сложно|невозможно|нельзя) переоценить', 'назовите пользу прямо'],
+    ['открыва(ет|ют|я|ть|ющ*)~ (новые|широкие|безграничные|огромные|невиданные)~ (возможности|горизонты|перспективы)', 'назовите одну такую возможность'],
+    ['(выйти|вышл*|вышел|выход*|вывод*|вывести|вывел*|подн(ять|им*|ял*))~ на (совершенно |качественно |принципиально )?новый уровень', 'скажите, что стало лучше и насколько'],
+    ['(является|служит|стал*)~ (ярким|наглядным|красноречивым) (свидетельством|примером|подтверждением)', 'приведите сам пример'],
+    ['(подчеркивает|подчеркивая|демонстрирует|демонстрируя)~ (важность|значимость|приверженность|необходимость)', 'объясните, почему это важно'],
+    ['(меняет|меняют|изменил*|изменит|изменят|переворачивает) (правила игры|наше представление|наш подход|то, как мы)', 'скажите, что люди теперь делают иначе'],
+    ['(оставля*|остави*)~ (неизгладим*|незабываем*) (впечатлени*|след*)', 'опишите само впечатление'],
+  ],
+  hype: [
+    ['(раскры*|раскро*|высвободи*|реализова*)~ (полный|весь|свой|истинный|скрытый) потенциал', 'скажите, что человек сможет сделать'],
+    ['(погрузи*|погружа*|окуну*) в (мир|атмосферу|увлекательн*|удивительн*|волшебн*)', 'назовите, что именно увидит читатель'],
+    ['откро(йте|ем|ете) для себя', 'назовите, что это такое'],
+    ['(идеальн*|отличн*|оптимальн*|прекрасн*) (выбор*|решени*|вариант*) для (тех|всех|каждого|любого|любых)', 'скажите, кому и в каком случае подходит'],
+    ['(широк*|богат*) (спектр*|ассортимент*|выбор*) (услуг|возможностей|функций|задач|товаров|продукции|инструментов|решений)', 'перечислите главное или дайте число'],
+    ['индивидуальн* подход* к (кажд*|клиент*)', 'опишите, что вы делаете по-разному'],
+    ['(команда|коллектив|штат)~ (профессионалов|высококвалифицированн*)', 'назовите людей и опыт'],
+    ['(динамично|стремительно|активно|бурно) развивающ*', 'дайте цифру роста или удалите'],
+    ['в (кратчайшие|максимально короткие|самые короткие) сроки', 'назовите срок'],
+    ['бесшовн* (интегр*|взаимодейств*|опыт*|переход*|работ*)', 'калька с seamless; скажите, что с чем соединяется'],
+    ['не стесняйтесь (задавать|обращаться|спрашивать|писать|использовать|экспериментировать|связаться|связываться)', 'калька с feel free to; напишите «спрашивайте», «пишите»'],
+    ['(мощн*|незаменим*) (инструмент*|помощник*)', 'скажите, что он умеет'],
+    ['гармонично (сочета*|вписыва*|дополня*)', 'скажите, как именно'],
+    ['(настоящ*|поистине|подлинн*) (прорыв*|революци*|революционн*|уникальн*|сокровищниц*|кладез*)', 'скажите, что нового'],
+  ],
+  office: [
+    ['осуществл(я(ть|ет|ют|ем|л|ла|ло|ли|я|ющ*|ется|ются|лся|лась|лось|лись|ться|емый|емая|емое|емые|емых|емым)|ени*|ен|ена|ено|ены|енн*)', 'замените одним глаголом: «осуществлять контроль» — «контролировать», «осуществляется доставка» — «доставляем»'],
+    ['осуществи(ть|л|ла|ли|т|м)', 'замените одним глаголом: «осуществить запуск» — «запустить»', { unless: /мечт|желани|надежд|замыс|план|завет|чаяни/iu }],
+    ['(производить|производит|производят|произвести|произвел*|произведет|производится|производятся|производился|производилась|производилось)~ (оплат*|замен*|расчет*|установк*|проверк*|отгрузк*|настройк*|запуск*|выплат*|монтаж*|осмотр*|возврат*|обновлени*|регистраци*|очистк*)', 'замените одним глаголом: «произвести оплату» — «оплатить»'],
+    ['(имеет|имеют|имел*|иметь) место( быть)?', 'есть, бывает, случилось', { unless: /место (?:назначения|работы|жительства|для|у окна|в (?:зале|вагоне|ложе|театре))/iu }],
+    ['(предоставля*|предостави*)~ возможность', '«можно», «позволяет»'],
+    ['(имеет|имеют|имеете|имел*)~ возможность', '«может», «могут»'],
+    ['в обязательном порядке', 'обязательно'],
+    ['в (целях|целом ряде случаев) (обеспечени*|повышени*|улучшени*|предотвращени*|оптимизаци*|недопущени*|соблюдени*|осуществлени*|реализаци*|совершенствовани*|исключени*)', 'чтобы + глагол'],
+    ['(вышеуказанн*|нижеуказанн*|вышеупомянут*|вышеперечисленн*|нижеперечисленн*|вышеизложенн*|нижеследующ*|вышеназванн*)', '«этот», «такой» или само название'],
+    ['на (постоянной|регулярной|ежедневной|безвозмездной|системной) основе', '«постоянно», «регулярно», «каждый день», «бесплатно»'],
+    ['в связи с (этим фактом|тем фактом|вышеизложенным|чем и)', '«поэтому», «потому что»'],
+    ['ввиду (того, что|вышеизложенного|наличия|отсутствия)', '«потому что», «из-за»'],
+    ['(проводить|проводит|проводят|провести|проводится|проводятся|ведется|ведутся) (работ(а|у|ы)|мероприяти(е|я)) (по|в части|в рамках)', 'назовите сами действия глаголом'],
+    ['(работ*|мероприяти*|деятельность)~ (производится|производятся|проводится|проводятся|производилась|производились)', 'скажите, кто и что делает'],
+    ['(проведени*|выполнени*|осуществлени*|организаци*) (мероприятий|работ) по', 'назовите сами действия глаголом'],
+  ],
+  summary: [
+    ['(в заключение|подводя итог*|резюмируя|подытоживая)( всему| всего| вышесказанному| вышесказанное)?( сказанному| сказанное| вышесказанному| вышесказанное)?', 'уберите, если абзац повторяет текст; если есть новая мысль, начните с неё', { start: true }],
+    ['таким образом,? (можно (сделать вывод|сказать|заключить|утверждать)|мы (рассмотрели|разобрали|выяснили|видим))', 'сразу скажите сам вывод', { start: true }],
+    ['итак, (мы|сегодня мы|в этой статье мы) (рассмотрели|разобрали|узнали|выяснили|разобрались)', 'читатель это только что прочёл; удалите', { start: true }],
+  ],
+};
+
+// Fine one at a time; a cluster of them is what makes a text sound generated or bureaucratic.
+const WEAK_EN = ['robust', 'seamless*', 'leverag(e|es|ed|ing)', 'comprehensive*', 'crucial*', 'pivotal', 'vital', 'intricate', 'foster(s|ed|ing)?', 'enhanc(e|es|ed|ing|ement|ements)', 'streamlin(e|es|ed|ing)',
+  'empower(s|ed|ing|ment)?', 'elevat(e|es|ed|ing)', 'vibrant', 'landscape', 'realm', 'showcas(e|es|ed|ing)', 'meticulous*', 'holistic*', 'multifaceted', 'transformative', 'innovative', 'cutting-edge', 'state-of-the-art',
+  'effortless*', 'invaluable', 'dynamic', 'essential', 'significant*', 'a (wide|diverse|broad) (range|array|variety) of', 'moreover', 'furthermore', 'additionally', 'optimal', 'synerg*', 'paramount', 'underscor(e|es|ed|ing)', 'insights', 'navigat(e|ing)', 'commitment to', 'actionable', 'tailored', 'groundbreaking'];
+const WEAK_RU = ['явля(ется|ются|лся|лась|лось|лись|ясь|ющ*ся)', 'данн(ый|ая|ое|ого|ому|ом|ую|ой)', 'в рамках', 'посредством', 'в целях', 'в настоящее время', 'на данный момент', 'в связи с', 'путем', 'наличи(е|я|ю|ем|и)', 'со стороны',
+  'оказыва(ет|ют|ть|л|ла|ли|ющ*) (влияние|воздействие|содействие|поддержку)', '(принима(ет|ют|ть|л|ла|ли)|принять) участие', 'представля(ет|ют) собой', 'в соответствии с', 'обеспечива(ет|ют|ть|я|ющ*)', 'обеспечени(е|я|ю|ем|и)', 'эффективн*', 'комплексн*',
+  'ключев(ой|ая|ое|ые|ых|ым|ыми|ую|ого|ому|ом)', 'уникальн*', 'инновационн*', 'значительн(о|ый|ая|ое|ые|ых|ым|ую|ого)', 'оптимальн*', 'современн(ый|ая|ое|ые|ых|ым|ыми|ой|ого)', 'качественн*', 'функционал*', 'реализаци(я|и|ю|ей)', 'оптимизаци(я|и|ю|ей)', 'взаимодействи(е|я|ю|ем|и)', 'необходимо', 'кроме того', 'более того', 'таким образом', 'осуществл*'];
+
+const flatten = (lists, lang) => Object.entries(lists).flatMap(([rule, phrases]) => phrases.map(([phrase, instead, options = {}]) => ({ rule, lang, phrase, instead, ...options, pattern: compile(phrase) })));
+
+export const PHRASES = [...flatten(EN, 'en'), ...flatten(RU, 'ru')];
+export const WEAK = [...WEAK_EN.map((phrase) => ({ lang: 'en', pattern: compile(phrase) })), ...WEAK_RU.map((phrase) => ({ lang: 'ru', pattern: compile(phrase) }))];
